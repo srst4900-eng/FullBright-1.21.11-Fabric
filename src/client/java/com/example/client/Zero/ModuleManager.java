@@ -35,9 +35,9 @@ public class ModuleManager {
 					&& !mc.player.isUsingItem() && mc.player.getFoodData().getFoodLevel() > 6) {
 					mc.player.setSprinting(true);
 				}
-			}
-		});
-	}
+        });
+        CombatModules.register(MODULES);
+    }
 
 	public static boolean hudOn() {
 		return hud != null && hud.isEnabled();
