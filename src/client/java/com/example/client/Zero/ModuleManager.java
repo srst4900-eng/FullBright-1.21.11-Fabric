@@ -10,8 +10,8 @@ public class ModuleManager {
 	public static final List<Module> MODULES = new ArrayList<>();
 	private static Module hud;
 
-	public static void init()
-	MODULES.add(CombatModules.register(MODULES); {
+	public static void init()  {
+		MODULES.add(CombatModules.register(MODULES);
 		hud = new Module("HUD", Category.MISC);
 		hud.setEnabled(true);
 		MODULES.add(hud);
