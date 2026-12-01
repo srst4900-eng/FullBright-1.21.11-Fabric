@@ -61,4 +61,4 @@ public class Setting {
 				return name + " " + v;
 		}
 	}
-  }
+			}
