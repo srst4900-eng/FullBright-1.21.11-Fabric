@@ -3,6 +3,7 @@ package com.example.client.zero;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -11,17 +12,20 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 public class AutoMace extends Module {
+	private final Setting stun = addMode("StunSlam", "Always", "OnlyBlocking", "Off");
 	private final Setting fallOnly = addBool("FallOnly", true);
 	private final Setting minFall = addNum("MinFall", 1.5, 0.5, 10, 0.5);
 	private final Setting swapRange = addNum("SwapRange", 6, 2, 12, 0.5);
 	private final Setting hitRange = addNum("HitRange", 3, 2, 6, 0.5);
-	private final Setting charge = addNum("MinCharge", 0.8, 0, 1, 0.05);
+	private final Setting stunCharge = addNum("StunCharge", 0.5, 0, 1, 0.05);
+	private final Setting charge = addNum("MinCharge", 0.5, 0, 1, 0.05);
 	private final Setting aimMode = addMode("Aim", "Instant", "Smooth", "Off");
 	private final Setting switchBack = addBool("SwitchBack", true);
 	private final Setting visibleOnly = addBool("VisibleOnly", true);
 
 	private int prev = -1;
 	private int cooldown = 0;
+	private boolean stunDone = false;
 
 	public AutoMace() {
 		super("AutoMace", Category.COMBAT);
@@ -41,6 +45,11 @@ public class AutoMace extends Module {
 			}
 			prev = -1;
 		}
+	}
+
+	private void reset(Minecraft mc) {
+		stunDone = false;
+		restore(mc);
 	}
 
 	private Player target(Minecraft mc, LocalPlayer me) {
@@ -81,7 +90,7 @@ public class AutoMace extends Module {
 
 	@Override
 	public void onDisable() {
-		restore(Minecraft.getInstance());
+		reset(Minecraft.getInstance());
 	}
 
 	@Override
@@ -91,7 +100,7 @@ public class AutoMace extends Module {
 
 		if (cooldown > 0) {
 			cooldown--;
-			restore(mc);
+			reset(mc);
 			return;
 		}
 
@@ -99,7 +108,27 @@ public class AutoMace extends Module {
 		boolean falling = !me.onGround() && me.fallDistance > 0.3;
 		boolean ready = fallOnly.on ? falling : true;
 		if (t == null || !ready) {
-			restore(mc);
+			reset(mc);
+			return;
+		}
+
+		double dist = Math.sqrt(t.getBoundingBox().distanceToSqr(me.getEyePosition()));
+
+		boolean wantStun = !stun.mode().equals("Off") && !stunDone
+			&& (stun.mode().equals("Always") || t.isBlocking());
+		int axe = findHotbar(mc, s -> s.is(ItemTags.AXES));
+		if (wantStun && axe != -1) {
+			if (!me.getMainHandItem().is(ItemTags.AXES)) {
+				if (prev == -1) prev = me.getInventory().getSelectedSlot();
+				me.getInventory().setSelectedSlot(axe);
+				return;
+			}
+			aim(me, t);
+			if (dist <= hitRange.num && me.getAttackStrengthScale(0.5f) >= stunCharge.num) {
+				mc.gameMode.attack(me, t);
+				me.swing(InteractionHand.MAIN_HAND);
+				stunDone = true;
+			}
 			return;
 		}
 
@@ -112,15 +141,12 @@ public class AutoMace extends Module {
 		}
 
 		aim(me, t);
-
-		Vec3 eye = me.getEyePosition();
-		double dist = Math.sqrt(t.getBoundingBox().distanceToSqr(eye));
 		boolean smash = !fallOnly.on || me.fallDistance >= minFall.num;
 		if (dist <= hitRange.num && smash && me.getAttackStrengthScale(0.5f) >= charge.num) {
 			mc.gameMode.attack(me, t);
 			me.swing(InteractionHand.MAIN_HAND);
 			cooldown = 10;
-			restore(mc);
+			reset(mc);
 		}
 	}
-          }
+}
