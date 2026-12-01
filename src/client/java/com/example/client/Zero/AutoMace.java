@@ -149,4 +149,4 @@ public class AutoMace extends Module {
 			reset(mc);
 		}
 	}
-}
+		}
