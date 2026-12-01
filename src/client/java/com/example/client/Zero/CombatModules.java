@@ -58,7 +58,7 @@ public class CombatModules {
 
 	public static void register(List<Module> list) {
 
-		list.add(new Module("AimAssist", Category.COMBAT) {
+		list.add(new AimAssist());
 			final Setting fov = addNum("FOV", 90, 10, 360, 10);
 			final Setting range = addNum("Range", 4.5, 1, 8, 0.5);
 			final Setting speed = addNum("Speed", 3, 1, 20, 1);
