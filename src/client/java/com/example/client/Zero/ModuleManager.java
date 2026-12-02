@@ -39,6 +39,7 @@ public class ModuleManager {
         });
 
         CombatModules.register(MODULES);
+		FluxSettings.register(MODULES);
     }
 
     public static boolean hudOn() {
