@@ -33,6 +33,16 @@ public class Module {
 		return s;
 	}
 
+	protected Setting addHeader(String n) {
+		Setting s = Setting.ofHeader(n);
+		settings.add(s);
+		return s;
+	}
+
+	public String description() {
+		return Descriptions.get(name);
+	}
+
 	public boolean isEnabled() {
 		return enabled;
 	}
@@ -52,4 +62,6 @@ public class Module {
 	public void onDisable() {}
 
 	public void onTick(Minecraft mc) {}
+
+	public void onPreTick(Minecraft mc) {}
 }
