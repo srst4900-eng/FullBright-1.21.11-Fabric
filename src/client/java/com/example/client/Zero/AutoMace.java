@@ -20,9 +20,21 @@ public class AutoMace extends Module {
 	private final Setting stunCharge = addNum("StunCharge", 0.5, 0, 1, 0.05);
 	private final Setting charge = addNum("MinCharge", 0.5, 0, 1, 0.05);
 	private final Setting aimMode = addMode("Aim", "Instant", "Smooth", "Off");
-	private final Setting switchBack = addBool("SwitchBack", true);
-	private final Setting visibleOnly = addBool("VisibleOnly", true);
-
+	private final Setting switchBack = addBool("SwitchBack", true)
+    private final Setting hTrigger = addHeader("Trigger");
+	private final Setting stun = addMode("Stun Slam", "Always", "OnlyBlocking", "Off");
+	private final Setting fallOnly = addBool("Fall Only", true);
+	private final Setting minFall = addNum("Min Fall", 1.5, 0.5, 10, 0.5).unit(" m");
+	private final Setting hRange = addHeader("Range");
+	private final Setting swapRange = addNum("Swap Range", 6, 2, 12, 0.5).unit(" m");
+	private final Setting hitRange = addNum("Hit Range", 3, 2, 6, 0.5).unit(" m");
+	private final Setting hTiming = addHeader("Timing");
+	private final Setting stunCharge = addNum("Stun Charge", 0.5, 0, 1, 0.05);
+	private final Setting charge = addNum("Min Charge", 0.5, 0, 1, 0.05);
+	private final Setting switchBack = addBool("Swap Back", true);
+	private final Setting hAim = addHeader("Aim");
+	private final Setting aimMode = addMode("Aim Mode", "Instant", "Smooth", "Off");
+	private final Setting visibleOnly = addBool("Visible Only", true);
 	private int prev = -1;
 	private int cooldown = 0;
 	private boolean stunDone = false;
