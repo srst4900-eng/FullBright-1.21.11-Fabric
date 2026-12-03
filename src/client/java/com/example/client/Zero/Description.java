@@ -3,7 +3,7 @@ package com.example.client.zero;
 import java.util.HashMap;
 import java.util.Map;
 
-public class Descriptions {
+public class Description {
 	private static final Map<String, String> MAP = new HashMap<>();
 
 	private static void d(String name, String text) {
