@@ -40,7 +40,7 @@ public class Module {
 	}
 
 	public String description() {
-		return Descriptions.get(name);
+		return Description.get(name);
 	}
 
 	public boolean isEnabled() {
@@ -61,7 +61,14 @@ public class Module {
 
 	public void onDisable() {}
 
+	/** Runs at the END of every tick (your main client class calls this). */
 	public void onTick(Minecraft mc) {}
 
 	public void onPreTick(Minecraft mc) {}
+
+	/**
+	 * Runs at the START of every tick, before the game handles your mouse clicks.
+	 * ModuleManager calls it, so modules that cancel or change clicks use this.
+	 */
+	public void onClick(Minecraft mc) {}
 }
