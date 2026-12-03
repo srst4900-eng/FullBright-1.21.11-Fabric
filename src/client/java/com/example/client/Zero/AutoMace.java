@@ -12,16 +12,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 public class AutoMace extends Module {
-	private final Setting stun = addMode("StunSlam", "Always", "OnlyBlocking", "Off");
-	private final Setting fallOnly = addBool("FallOnly", true);
-	private final Setting minFall = addNum("MinFall", 1.5, 0.5, 10, 0.5);
-	private final Setting swapRange = addNum("SwapRange", 6, 2, 12, 0.5);
-	private final Setting hitRange = addNum("HitRange", 3, 2, 6, 0.5);
-	private final Setting stunCharge = addNum("StunCharge", 0.5, 0, 1, 0.05);
-	private final Setting charge = addNum("MinCharge", 0.5, 0, 1, 0.05);
-	private final Setting aimMode = addMode("Aim", "Instant", "Smooth", "Off");
-	private final Setting switchBack = addBool("SwitchBack", true)
-    private final Setting hTrigger = addHeader("Trigger");
+	private final Setting hTrigger = addHeader("Trigger");
 	private final Setting stun = addMode("Stun Slam", "Always", "OnlyBlocking", "Off");
 	private final Setting fallOnly = addBool("Fall Only", true);
 	private final Setting minFall = addNum("Min Fall", 1.5, 0.5, 10, 0.5).unit(" m");
@@ -68,7 +59,7 @@ public class AutoMace extends Module {
 		Player best = null;
 		double bestDist = swapRange.num * swapRange.num;
 		for (Player p : mc.level.players()) {
-			if (p == me || !p.isAlive() || p.isSpectator()) continue;
+			if (!FluxCombat.valid(mc, p)) continue;
 			double d = me.distanceToSqr(p);
 			if (d > bestDist) continue;
 			if (visibleOnly.on && !me.hasLineOfSight(p)) continue;
@@ -107,7 +98,7 @@ public class AutoMace extends Module {
 
 	@Override
 	public void onTick(Minecraft mc) {
-		if (mc.level == null || mc.gameMode == null || mc.screen != null) return;
+		if (!FluxCombat.free(mc)) return;
 		LocalPlayer me = mc.player;
 
 		if (cooldown > 0) {
@@ -161,4 +152,4 @@ public class AutoMace extends Module {
 			reset(mc);
 		}
 	}
-		}
+					   }
