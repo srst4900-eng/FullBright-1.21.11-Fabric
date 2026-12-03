@@ -10,9 +10,9 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.NeutralMob;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -22,19 +22,19 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
+/** The Flux style modules that have full settings panels. */
 public class FluxSettings {
 
 	static int ticks(double ms) {
-		return (int) Math.ceil(ms / 50.0);
+		return FluxCombat.ticks(ms);
 	}
 
 	static float yawTo(Vec3 eye, Vec3 to) {
-		return (float) (Math.atan2(to.z - eye.z, to.x - eye.x) * 180.0 / Math.PI) - 90.0f;
+		return FluxCombat.yawTo(eye, to);
 	}
 
 	static float pitchTo(Vec3 eye, Vec3 to) {
-		double flat = Math.sqrt((to.x - eye.x) * (to.x - eye.x) + (to.z - eye.z) * (to.z - eye.z));
-		return (float) (-(Math.atan2(to.y - eye.y, flat) * 180.0 / Math.PI));
+		return FluxCombat.pitchTo(eye, to);
 	}
 
 	static Vec3 point(LivingEntity e) {
@@ -43,8 +43,17 @@ public class FluxSettings {
 	}
 
 	static boolean weapon(ItemStack s) {
-		return s.is(ItemTags.SWORDS) || s.is(ItemTags.AXES) || s.is(Items.MACE) || s.is(Items.TRIDENT);
+		return FluxCombat.weapon(s);
 	}
+
+	public static void register(List<Module> list) {
+		list.add(new AimAssistFlux());
+		list.add(new ShieldBreakFlux());
+		list.add(new TotemFlux());
+		list.add(new WebFlux());
+	}
+
+	// ------------------------------------------------------------------ AimAssist
 
 	static class AimAssistFlux extends Module {
 		final Setting hT = addHeader("Targets");
@@ -79,8 +88,8 @@ public class FluxSettings {
 		}
 
 		private boolean allowed(Minecraft mc, LivingEntity e) {
-			if (e == mc.player || !e.isAlive() || e.isSpectator() || e instanceof ArmorStand) return false;
-			if (e instanceof Player) return players.on;
+			if (e == mc.player || !e.isAlive() || e.isSpectator() || e.getType() == EntityType.ARMOR_STAND) return false;
+			if (e instanceof Player p) return players.on && FluxCombat.valid(mc, p);
 			if (e instanceof Enemy) return hostile.on;
 			if (e instanceof NeutralMob) return neutral.on;
 			return other.on;
@@ -88,7 +97,7 @@ public class FluxSettings {
 
 		@Override
 		public void onTick(Minecraft mc) {
-			if (mc.level == null || mc.screen != null) return;
+			if (!FluxCombat.free(mc)) return;
 			LocalPlayer me = mc.player;
 			int slot = me.getInventory().getSelectedSlot();
 			if (slot != lastSlot) {
@@ -143,6 +152,8 @@ public class FluxSettings {
 		}
 	}
 
+	// -------------------------------------------------------------- AutoShieldBreak
+
 	static class ShieldBreakFlux extends Module {
 		final Setting hT = addHeader("Trigger");
 		final Setting trigger = addMode("Trigger", "On Swing", "Auto");
@@ -185,7 +196,7 @@ public class FluxSettings {
 			if (f.equals("Off")) return;
 			Vec3 to = t.getBoundingBox().getCenter();
 			if (f.equals("Instant")) {
-				FluxCombat.lookAt(me, to, 0);
+				FluxCombat.lookAt(me, to);
 				return;
 			}
 			Vec3 eye = me.getEyePosition();
@@ -195,7 +206,7 @@ public class FluxSettings {
 
 		@Override
 		public void onTick(Minecraft mc) {
-			if (mc.gameMode == null || mc.level == null || mc.screen != null) return;
+			if (!FluxCombat.free(mc)) return;
 			LocalPlayer me = mc.player;
 			if (lock > 0) lock--;
 
@@ -236,7 +247,7 @@ public class FluxSettings {
 			Player t = null;
 			double bd = maxDist.num * maxDist.num;
 			for (Player p : mc.level.players()) {
-				if (p == me || !p.isAlive() || !p.isBlocking()) continue;
+				if (!FluxCombat.valid(mc, p) || !p.isBlocking()) continue;
 				double d = me.distanceToSqr(p);
 				if (d < bd) {
 					bd = d;
@@ -267,6 +278,8 @@ public class FluxSettings {
 			state = 1;
 		}
 	}
+
+	// ------------------------------------------------------------------- AutoTotem
 
 	static class TotemFlux extends Module {
 		final Setting hB = addHeader("Behavior");
@@ -302,7 +315,7 @@ public class FluxSettings {
 
 		@Override
 		public void onTick(Minecraft mc) {
-			if (mc.gameMode == null) return;
+			if (!FluxCombat.ingame(mc)) return;
 			LocalPlayer me = mc.player;
 			boolean screenOpen = mc.screen instanceof InventoryScreen;
 			if (me.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
@@ -351,6 +364,8 @@ public class FluxSettings {
 		}
 	}
 
+	// --------------------------------------------------------------------- AutoWeb
+
 	static class WebFlux extends Module {
 		final Setting hT = addHeader("Trigger");
 		final Setting trigger = addMode("Trigger", "Proximity", "On Hit", "Next Hit", "One Shot");
@@ -375,7 +390,7 @@ public class FluxSettings {
 
 		@Override
 		public void onTick(Minecraft mc) {
-			if (mc.gameMode == null || mc.screen != null) return;
+			if (!FluxCombat.free(mc)) return;
 			LocalPlayer me = mc.player;
 			float s = me.getAttackStrengthScale(0.0f);
 			boolean hit = last > 0.5f && s < 0.2f && FluxCombat.onPlayer(mc);
@@ -394,7 +409,7 @@ public class FluxSettings {
 				t = FluxCombat.nearest(mc, range.num);
 			}
 			if (t == null || me.distanceTo(t) > range.num) return;
-			int web = FluxCombat.findHotbar(mc, it -> it.is(Items.COBWEB));
+			int web = FluxCombat.hotbar(mc, Items.COBWEB);
 			if (web == -1) return;
 
 			BlockPos feet = t.blockPosition();
@@ -405,13 +420,9 @@ public class FluxSettings {
 
 			int prev = FluxCombat.selected(mc);
 			int placed = 0;
+			FluxCombat.select(mc, web);
 			for (BlockPos p : wants) {
-				if (!mc.level.getBlockState(p).isAir() || mc.level.getBlockState(p.below()).isAir()) continue;
-				Vec3 hitPos = Vec3.atCenterOf(p.below()).add(0, 0.5, 0);
-				if (me.getEyePosition().distanceTo(hitPos) > 4.5) continue;
-				FluxCombat.select(mc, web);
-				FluxCombat.placeOn(mc, p.below());
-				placed++;
+				if (FluxCombat.placeAt(mc, p)) placed++;
 			}
 			if (swapBack.on || placed == 0) FluxCombat.select(mc, prev);
 			if (placed > 0) {
@@ -424,13 +435,4 @@ public class FluxSettings {
 			}
 		}
 	}
-
-	public static void register(List<Module> list) {
-		list.removeIf(m -> m.name.equals("AimAssist") || m.name.equals("AutoShieldBreak")
-			|| m.name.equals("ShieldBreaker") || m.name.equals("AutoTotem") || m.name.equals("AutoWeb"));
-		list.add(new AimAssistFlux());
-		list.add(new ShieldBreakFlux());
-		list.add(new TotemFlux());
-		list.add(new WebFlux());
 	}
-                    }
