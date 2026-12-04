@@ -687,3 +687,72 @@ public class CrystalModules {
 		@Override
 		public void onDisable() {
 			if (use != null) use.cancel()
+		}
+	}
+
+	// ------------------------------------------------------------------------- Bow
+
+	/** While you draw a bow, charge a trident or hold a crossbow, aims at the best target. */
+	static class BowAimbot extends Module {
+		final Setting range = addNum("Range", 50, 10, 100, 1).unit(" m");
+		final Setting fov = addNum("FOV", 90, 10, 360, 10).unit(" deg");
+		final Setting smooth = addNum("Smoothness", 50, 5, 100, 5).unit("%");
+		final Setting visible = addBool("Visible Only", true);
+
+		BowAimbot() {
+			super("BowAimbot", Category.COMBAT);
+		}
+
+		@Override
+		public void onTick(Minecraft mc) {
+			if (!FluxCombat.free(mc)) return;
+			LocalPlayer me = mc.player;
+			ItemStack held = me.getMainHandItem();
+			double speed;
+			if (held.is(Items.BOW) && me.isUsingItem()) {
+				double f = Math.min(me.getTicksUsingItem() / 20.0, 1.0);
+				speed = Math.max((f * f + f * 2.0) / 3.0, 0.1) * 3.0;
+			} else if (held.is(Items.CROSSBOW) && mc.options.keyUse.isDown()) {
+				speed = 3.15;
+			} else if (held.is(Items.TRIDENT) && me.isUsingItem()) {
+				speed = 2.5;
+			} else {
+				return;
+			}
+			Player best = null;
+			double bestAngle = fov.num / 2.0;
+			Vec3 eye = me.getEyePosition();
+			for (Player p : mc.level.players()) {
+				if (!FluxCombat.valid(mc, p) || me.distanceTo(p) > range.num) continue;
+				if (visible.on && !me.hasLineOfSight(p)) continue;
+				float dy = Math.abs(Mth.wrapDegrees(
+					FluxCombat.yawTo(eye, p.getBoundingBox().getCenter()) - me.getYRot()));
+				if (dy < bestAngle) {
+					bestAngle = dy;
+					best = p;
+				}
+			}
+			if (best != null) FluxCombat.aimProjectile(mc, best, speed, 0.05, smooth.num / 100.0);
+		}
+	}
+
+	/** Keeps a bow firing while you hold use: draws, releases at the set charge, draws again. */
+	static class BowSpam extends Module {
+		final Setting draw = addNum("Draw Ticks", 20, 3, 20, 1).unit(" ticks");
+
+		BowSpam() {
+			super("BowSpam", Category.COMBAT);
+		}
+
+		@Override
+		public void onTick(Minecraft mc) {
+			if (!FluxCombat.free(mc)) return;
+			LocalPlayer me = mc.player;
+			if (!mc.options.keyUse.isDown() || !me.getMainHandItem().is(Items.BOW)) return;
+			if (me.isUsingItem() && me.getTicksUsingItem() >= draw.num) {
+				mc.gameMode.releaseUsingItem(me);
+				mc.gameMode.useItem(me, InteractionHand.MAIN_HAND);
+			}
+		}
+	}
+										}
