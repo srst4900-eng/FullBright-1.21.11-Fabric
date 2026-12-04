@@ -686,7 +686,7 @@ public class CrystalModules {
 
 		@Override
 		public void onDisable() {
-			if (use != null) use.cancel()
+			if (use != null) use.cancel();
 		}
 	}
 
