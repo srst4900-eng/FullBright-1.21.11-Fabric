@@ -410,8 +410,7 @@ public class CrystalModules {
 			return !macro.busy();
 		}
 	}
-
-	// ------------------------------------------------------------------------ Cart
+		// ------------------------------------------------------------------------ Cart
 
 	/** Places a rail, then TNT minecarts on it, and can shoot them with a loaded crossbow. */
 	static class CartRoutine {
@@ -755,4 +754,4 @@ public class CrystalModules {
 			}
 		}
 	}
-										}
+		} ki
